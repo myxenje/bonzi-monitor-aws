@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bonzi Monitor</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="desktop">
+
+  <main class="layout">
+
+    <section class="win bonzi-win" aria-labelledby="t-bonzi">
+      <div class="titlebar"><span id="t-bonzi">Bonzi.exe</span><span class="btns" aria-hidden="true"><i>_</i><i>□</i><i>x</i></span></div>
+      <div class="body">
+        <div class="bubble" id="bubble" role="status" aria-live="polite">Opa! Eu sou o Bonzi. Bora conversar?</div>
+        <img id="bonzi"
+        class="bonzi"
+        src="./images/bonzi.png"
+        alt="Bonzi">
+        <div>
+          <button id="btn-joke">Contar piada</button>
+          <button id="btn-banana" class="locked" aria-disabled="true" data-tip="Defina seu nome para poder dar banana">Dar banana</button>
+        </div>
+        <p>Projeto de laboratório do Bonzi Buddy. Não instala nada, prometo c=</p>
+      </div>
+    </section>
+
+    <section class="win chat-win" aria-labelledby="t-chat">
+      <div class="titlebar"><span id="t-chat">Conversar com o Bonzi</span><span class="btns" aria-hidden="true"><i>_</i><i>□</i><i>x</i></span></div>
+      <div class="body">
+        <ul id="chat-log" class="chat-log" aria-live="polite"><li class="empty">Nenhuma mensagem ainda. Diga oi!</li></ul>
+        <form id="name-form" class="name-form" autocomplete="off">
+          <label class="grow">Seu nome <input id="username" maxlength="30" placeholder="Digite seu nome para começar"></label>
+          <button type="submit" id="btn-join">Entrar</button>
+        </form>
+        <form id="chat-form" class="chat-form" autocomplete="off">
+          <label class="grow locked" data-tip="Defina seu nome para poder escrever no chat">Mensagem
+            <input id="message" maxlength="280" required readonly placeholder="Digite seu nome e clique em Entrar">
+          </label>
+          <button type="submit" id="btn-send" class="locked" aria-disabled="true" data-tip="Defina seu nome para poder escrever no chat">Enviar</button>
+          <button type="button" id="btn-clear" title="Limpar o chat">Limpar chat</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="win rank-win" aria-labelledby="t-rank">
+      <div class="titlebar"><span id="t-rank">Ranking de bananas</span><span class="btns" aria-hidden="true"><i>_</i><i>□</i><i>x</i></span></div>
+      <div class="body">
+        <ol id="ranking" class="ranking"><li class="empty">Ninguém alimentou o Bonzi ainda.</li></ol>
+      </div>
+    </section>
+
+    <section class="win mon-win" aria-labelledby="t-mon">
+      <div class="titlebar"><span id="t-mon">Monitor do sistema</span><span class="btns" aria-hidden="true"><i>_</i><i>□</i><i>x</i></span></div>
+      <div class="body">
+        <dl class="monitor">
+          <div><dt>API</dt><dd id="m-api">-</dd></div>
+          <div><dt>Banco de dados</dt><dd id="m-db">-</dd></div>
+          <div><dt>Latência do navegador</dt><dd id="m-lat">-</dd></div>
+          <div><dt>Mensagens</dt><dd id="m-msgs">-</dd></div>
+          <div><dt>Bananas servidas</dt><dd id="m-ban">-</dd></div>
+          <div><dt>Visitantes</dt><dd id="m-users">-</dd></div>
+        </dl>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="taskbar">
+    <button class="start"><b>Iniciar</b></button>
+    <span class="task">Bonzi Lab Monitor CloudWatch</span>
+    <span class="tray" id="clock">--:--</span>
+  </footer>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

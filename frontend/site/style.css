@@ -1,0 +1,178 @@
+:root {
+  --desk: #008080;
+  --face: #c0c0c0;
+  --hi: #ffffff;
+  --lo: #808080;
+  --dark: #0a0a0a;
+  --title-a: #3a1470;
+  --title-b: #8a4fd0;
+  --banana: #f5d90a;
+  --ink: #111;
+  --ok: #0a7a0a;
+  --bad: #b00020;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  font: 14px/1.45 Tahoma, "Segoe UI", Verdana, sans-serif;
+  color: var(--ink);
+  background: var(--desk);
+}
+.desktop { min-height: 100%; display: flex; flex-direction: column; }
+.layout {
+  flex: 1;
+  display: grid;
+  gap: 18px;
+  padding: 18px;
+  grid-template-columns: 300px minmax(0, 1fr) 280px;
+  grid-template-areas: "bonzi chat rank" "bonzi chat mon";
+  align-items: start;
+}
+.bonzi-win { grid-area: bonzi; } .chat-win { grid-area: chat; }
+.rank-win { grid-area: rank; }   .mon-win { grid-area: mon; }
+
+/* Win98*/
+.win {
+  background: var(--face);
+  border: 2px solid;
+  border-color: var(--hi) var(--dark) var(--dark) var(--hi);
+  box-shadow: inset -1px -1px var(--lo), inset 1px 1px #dfdfdf, 4px 4px 0 rgba(0,0,0,.35);
+  padding: 3px;
+}
+.titlebar {
+  display: flex; justify-content: space-between; align-items: center;
+  background: linear-gradient(90deg, var(--title-a), var(--title-b));
+  color: #fff; font-weight: bold; padding: 3px 5px;
+}
+.btns { display: flex; gap: 2px; }
+.btns i {
+  font-style: normal; width: 16px; height: 14px; line-height: 12px; text-align: center; font-size: 11px;
+  background: var(--face); color: var(--ink);
+  border: 1px solid; border-color: var(--hi) var(--dark) var(--dark) var(--hi);
+}
+.body { padding: 12px; }
+
+.bubble {
+  position: relative; min-height: 64px; margin-bottom: 18px; padding: 10px 12px;
+  background: #fffbd0; border: 2px solid var(--ink); border-radius: 12px; text-align: left;
+}
+
+.bubble::after {
+  content: ""; position: absolute; left: 50%; bottom: -14px; margin-left: -10px;
+  border: 10px solid transparent; border-top-color: var(--ink); border-bottom: 0;
+}
+/* bonzi */
+
+.bonzi {
+    width: 200px;
+    height: 230px;
+    object-fit: contain;
+    display: block;
+    margin: 10px auto;
+    transition: transform 0.2s ease;
+}
+
+.bonzi.talking {
+    animation: bonzi-talk 0.3s infinite alternate;
+}
+
+@keyframes bonzi-talk {
+    from {
+        transform: translateY(0);
+    }
+    to {
+        transform: translateY(-5px);
+    }
+}
+
+/*botoes  */
+button {
+  font: inherit; color: var(--ink); cursor: pointer; padding: 5px 14px;
+  background: var(--face);
+  border: 2px solid; border-color: var(--hi) var(--dark) var(--dark) var(--hi);
+  box-shadow: inset -1px -1px var(--lo);
+}
+button:active { border-color: var(--dark) var(--hi) var(--hi) var(--dark); box-shadow: inset 1px 1px var(--lo); }
+#btn-banana { background: var(--banana); font-weight: bold; }
+button:disabled { color: var(--lo); cursor: wait; }
+button:focus-visible, input:focus-visible { outline: 2px dotted var(--ink); outline-offset: 2px; }
+input {
+  font: inherit; width: 100%; padding: 4px 6px; background: #fff;
+  border: 2px solid; border-color: var(--dark) var(--hi) var(--hi) var(--dark);
+}
+
+/* chat */
+.chat-log {
+  list-style: none; margin: 0 0 12px; padding: 8px; height: 330px; overflow-y: auto;
+  background: #fff; border: 2px solid; border-color: var(--dark) var(--hi) var(--hi) var(--dark);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.chat-log li { padding-bottom: 8px; border-bottom: 1px dashed #bbb; }
+.chat-log .who { font-weight: bold; color: var(--title-a); }
+.chat-log .bonzi-line { color: #4b2a85; margin-top: 2px; }
+.chat-log .time { color: #777; font-size: 12px; margin-left: 6px; }
+.empty { color: #666; font-style: italic; border: 0 !important; }
+.name-form, .chat-form { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.name-form { margin-bottom: 10px; }
+.name-form label, .chat-form label { display: flex; flex-direction: column; gap: 3px; }
+.name-form .grow, .chat-form .grow { flex: 1; min-width: 180px; }
+input:read-only { background: #e4e4e4; color: #555; cursor: not-allowed; }
+.name-form input:read-only { cursor: default; }
+
+/* ranking */
+.ranking { margin: 0; padding-left: 28px; }
+.ranking li { padding: 3px 0; }
+.ranking li:first-child { font-weight: bold; }
+.ranking .row { display: flex; justify-content: space-between; gap: 8px; }
+.ranking .qty { font-variant-numeric: tabular-nums; }
+
+/* monitor */
+
+.monitor { margin: 0; display: grid; gap: 6px; }
+.monitor div { display: flex; justify-content: space-between; gap: 10px; padding: 4px 6px; background: #fff;
+  border: 2px solid; border-color: var(--dark) var(--hi) var(--hi) var(--dark); }
+.monitor dt { color: #333; } .monitor dd { margin: 0; font-weight: bold; font-variant-numeric: tabular-nums; }
+.ok { color: var(--ok); } .bad { color: var(--bad); }
+
+/* barra de tarefas */
+.taskbar {
+  display: flex; align-items: center; gap: 10px; padding: 4px 6px;
+  background: var(--face); border-top: 2px solid var(--hi);
+}
+.start b { padding: 0 4px; }
+.task { flex: 1; padding: 4px 10px; border: 2px solid; border-color: var(--dark) var(--hi) var(--hi) var(--dark); }
+.tray { padding: 4px 10px; border: 2px solid; border-color: var(--dark) var(--hi) var(--hi) var(--dark); }
+
+@media (max-width: 960px) {
+  .layout { grid-template-columns: 1fr; grid-template-areas: "bonzi" "chat" "rank" "mon"; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bonzi,
+  .bonzi.talking {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ---------- bloqueado ate definir o nome ---------- */
+
+.locked { position: relative; }
+button.locked, #btn-banana.locked {
+  color: var(--lo);
+  background: var(--face);        
+  cursor: not-allowed;
+}
+button.locked:active, #btn-banana.locked:active {   
+  border-color: var(--hi) var(--dark) var(--dark) var(--hi);
+  box-shadow: inset -1px -1px var(--lo);
+}
+.locked:hover::after {              
+  content: attr(data-tip);
+  position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+  white-space: nowrap; padding: 3px 6px;
+  font-size: 12px; font-weight: normal; line-height: 1.3;
+  color: var(--ink); background: #ffffe1; border: 1px solid var(--ink);
+  z-index: 200; pointer-events: none;
+}
+#btn-send.locked:hover::after { left: auto; right: 0; transform: none; }   
