@@ -155,7 +155,7 @@ input:read-only { background: #e4e4e4; color: #555; cursor: not-allowed; }
   }
 }
 
-/* ---------- bloqueado ate definir o nome ---------- */
+/* bloq ate definir o nome */
 
 .locked { position: relative; }
 button.locked, #btn-banana.locked {
@@ -176,3 +176,75 @@ button.locked:active, #btn-banana.locked:active {
   z-index: 200; pointer-events: none;
 }
 #btn-send.locked:hover::after { left: auto; right: 0; transform: none; }   
+
+/* teste stress */
+#bonzi-rain {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 100;
+}
+
+#bonzi-rain .stress-bonzi {
+    position: absolute;
+    height: auto;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+    opacity: 0.95;
+
+    filter: drop-shadow(2px 3px 3px rgba(0, 0, 0, 0.35));
+
+    transform-origin: center bottom;
+
+    animation-name: stress-bonzi-jump !important;
+    animation-duration: var(--jump-duration, 0.7s) !important;
+    animation-timing-function: ease-in-out !important;
+    animation-iteration-count: infinite !important;
+    animation-delay: var(--jump-delay, 0s) !important;
+
+    will-change: transform;
+}
+
+@keyframes stress-bonzi-jump {
+
+    0% {
+        transform: translateY(0)
+                   rotate(var(--tilt, 0deg))
+                   scale(1);
+    }
+    35% {
+        transform: translateY(var(--jump-height, -85px))
+                   rotate(calc(var(--tilt, 0deg) + 8deg))
+                   scale(1.08);
+    }
+    55% {
+        transform: translateY(0)
+                   rotate(calc(var(--tilt, 0deg) - 4deg))
+                   scaleX(1.15)
+                   scaleY(0.85);
+    }
+    75% {
+        transform: translateY(-15px)
+                   rotate(var(--tilt, 0deg))
+                   scale(1);
+    }
+    100% {
+        transform: translateY(0)
+                   rotate(var(--tilt, 0deg))
+                   scale(1);
+    }
+}
+
+.taskbar {
+    position: relative;
+    z-index: 101;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bonzi {
+        animation: none;
+        transition: none;
+    }
+}

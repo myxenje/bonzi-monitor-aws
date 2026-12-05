@@ -5,6 +5,8 @@ import re
 import time
 import unicodedata
 import pymysql
+import secrets
+import threading
 from dbutils.pooled_db import PooledDB
 from flask import Flask, g, jsonify, request
 from pymysql.cursors import DictCursor
@@ -71,6 +73,24 @@ def db(sql, args=None, fetch="all"):
 app = Flask(__name__)
 app.json.ensure_ascii = False
 
+#test stress
+STRESS_ENABLED = os.getenv(
+    "STRESS_TEST_ENABLED", "false"
+).lower() == "true"
+
+STRESS_TOKEN = os.getenv("STRESS_TEST_TOKEN", "")
+
+_STRESS_MAX_MEMORY_BYTES = 32 * 1024 * 1024
+
+_stress_memory = []
+_stress_memory_bytes = 0
+
+_stress_lock = threading.Lock()
+_stress_cpu_lock = threading.Lock()
+
+_stress_cleanup_timer = None
+_stress_cleanup_generation = 0
+
 @app.before_request
 def _start():
     g.t0 = time.perf_counter()
@@ -87,7 +107,116 @@ def _error(exc):
 def clean(value, max_len):
     return (value or "").strip()[:max_len]
 
-# rotas
+def _release_stress_memory(generation):
+    global _stress_memory_bytes, _stress_cleanup_timer
+
+    with _stress_lock:
+        if generation != _stress_cleanup_generation:
+            return
+
+        _stress_memory.clear()
+        _stress_memory_bytes = 0
+        _stress_cleanup_timer = None
+
+def _schedule_stress_cleanup_locked():
+    global _stress_cleanup_timer, _stress_cleanup_generation
+
+    _stress_cleanup_generation += 1
+
+    if _stress_cleanup_timer is not None:
+        _stress_cleanup_timer.cancel()
+
+    _stress_cleanup_timer = threading.Timer(
+        6.0,
+        _release_stress_memory,
+        args=(_stress_cleanup_generation,)
+    )
+
+    _stress_cleanup_timer.daemon = True
+    _stress_cleanup_timer.start()
+
+def _clear_stress_memory_now():
+    global _stress_memory_bytes
+    global _stress_cleanup_timer
+    global _stress_cleanup_generation
+
+    with _stress_lock:
+        _stress_cleanup_generation += 1
+
+        if _stress_cleanup_timer is not None:
+            _stress_cleanup_timer.cancel()
+
+        _stress_cleanup_timer = None
+
+        _stress_memory.clear()
+        _stress_memory_bytes = 0
+
+@app.post("/api/stress")
+def stress():
+
+    global _stress_memory_bytes
+
+#verifica teste
+    if not STRESS_ENABLED:
+        return jsonify(error="Teste de stress desativado."), 404
+    if not STRESS_TOKEN:
+        return jsonify(error="Token nao configurado no backend."), 503
+    supplied_token = request.headers.get("X-Stress-Token", "")
+    if not secrets.compare_digest(supplied_token, STRESS_TOKEN):
+        return jsonify(error="Token invalido."), 403
+    body = request.get_json(silent=True) or {}
+    action = body.get("action", "load")
+    
+#stopa stress
+    if action == "stop":
+        _clear_stress_memory_now()
+        return jsonify(status="stopped")
+    if action != "load":
+        return jsonify(error="Acao invalida."), 400
+    level = body.get("level")
+    if type(level) is not int or not 1 <= level <= 10:
+        return jsonify(error="Nivel deve estar entre 1 e 10."), 400
+    if not _stress_cpu_lock.acquire(blocking=False):
+        return jsonify(error="Carga ocupada. Tente novamente."), 429
+
+    try:
+
+#consumo ram
+        with _stress_lock:
+            remaining = (
+                _STRESS_MAX_MEMORY_BYTES - _stress_memory_bytes
+            )
+            chunk_size = min(
+                640 * 1024 * level,
+                remaining
+            )
+            if chunk_size > 0:
+                memory_chunk = bytearray(chunk_size)
+                for offset in range(0, chunk_size, 4096):
+                    memory_chunk[offset] = 1
+                _stress_memory.append(memory_chunk)
+                _stress_memory_bytes += chunk_size
+            _schedule_stress_cleanup_locked()
+            memory_mb = round(
+                _stress_memory_bytes / (1024 * 1024), 2
+            )
+
+#consumo cpu
+        cpu_seconds = 0.05 * level
+        deadline = time.perf_counter() + cpu_seconds
+        counter = 1
+        while time.perf_counter() < deadline:
+            counter = (counter * 3 + 1) % 10000019
+    finally:
+        _stress_cpu_lock.release()
+    return jsonify(
+        status="running",
+        level=level,
+        worker_memory_mb=memory_mb,
+        cpu_ms=round(cpu_seconds * 1000)
+    )
+
+#rotas
 @app.get("/api/health")
 def health():
     try:

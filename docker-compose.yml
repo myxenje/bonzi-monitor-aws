@@ -34,6 +34,8 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       DB_NAME: ${MYSQL_DATABASE}
       DB_POOL_MAX: 20
+      STRESS_TEST_ENABLED: ${STRESS_TEST_ENABLED:-false}
+      STRESS_TEST_TOKEN: ${STRESS_TEST_TOKEN:-}
       LOG_FILE: /tmp/bonzi-app.log
     depends_on:
       mysql:
