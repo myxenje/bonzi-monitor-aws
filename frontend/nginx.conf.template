@@ -1,0 +1,53 @@
+user nginx;
+worker_processes auto;
+error_log /var/log/nginx/error.log notice;
+pid /run/nginx.pid;
+
+events { worker_connections 1024; }
+
+http {
+    include       /etc/nginx/mime.types;
+    default_type  application/octet-stream;
+    server_tokens off;
+    sendfile      on;
+    keepalive_timeout 65;
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    log_format main '$remote_addr - [$time_local] "$request" $status $body_bytes_sent '
+                    '"$http_x_forwarded_for" rt=$request_time urt=$upstream_response_time';
+    access_log /var/log/nginx/access.log main;
+
+    # DNS da VPC (CIDR base + 2). Necessario porque o ALB-BACK muda de IP e o
+    # nginx so re-resolve o nome em runtime quando proxy_pass usa variavel.
+    resolver 10.0.0.2 valid=10s ipv6=off;
+
+    server {
+        listen 80 default_server;
+        server_name _;
+        root /usr/share/nginx/html;
+        index index.html;
+
+        location = /healthz {
+            access_log off;
+            default_type text/plain;
+            return 200 "ok\n";
+        }
+
+        location /api/ {
+            set $upstream "__UPSTREAM__";
+            proxy_pass http://$upstream;
+            proxy_http_version 1.1;
+            proxy_set_header Connection "";
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_connect_timeout 5s;
+            proxy_read_timeout 60s;
+        }
+
+        location / {
+            try_files $uri $uri/ =404;
+        }
+    }
+}
