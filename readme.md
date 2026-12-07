@@ -1,9 +1,9 @@
-Em fase de construção c:
+Em fase de construção 
 
 Aplicação de stress de CPU e RAM, para laboratorio de monitoramento na AWS
 
 Será utilziado cloudwatch para realizar o monitoramente.
 
-Após testes toda infraestrutura será como codigo via cloudformation
+após realizar a toda montagem da infra manualmente pelo console
 
-Será feito CI/CD via github actions
+Será feito CI via github actions e CD via cloudformation
