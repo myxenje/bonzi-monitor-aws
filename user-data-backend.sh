@@ -25,7 +25,7 @@ aws secretsmanager get-secret-value --secret-id "$SECRET_ID" --region "$REGION" 
 
 cat >> /etc/bonzi/backend.env <<ENV
 DB_PORT=3306
-DB_POOL_MAX=10
+DB_POOL_MAX=5
 LOG_FILE=/var/log/bonzi/app.log
 ENV
 
@@ -146,7 +146,7 @@ Wants=network-online.target
 User=bonzi
 WorkingDirectory=/opt/bonzi/backend
 EnvironmentFile=/etc/bonzi/backend.env
-ExecStart=/opt/bonzi/venv/bin/gunicorn --bind 0.0.0.0:5000 --workers 2 --threads 4 --access-logfile - --error-logfile - app:app
+ExecStart=/opt/bonzi/venv/bin/gunicorn --bind 0.0.0.0:5000 --workers 1 --threads 4 --access-logfile - --error-logfile - app:app
 Restart=always
 RestartSec=3
 
