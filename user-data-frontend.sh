@@ -19,6 +19,19 @@ nginx -t
 systemctl enable nginx
 systemctl restart nginx
 
+#monitoramento detalhado
+TOKEN=$(curl -sS -X PUT \
+  "http://169.254.169.254/latest/api/token" \
+  -H "X-aws-ec2-metadata-token-ttl-seconds: 21600")
+
+INSTANCE_ID=$(curl -sS \
+  -H "X-aws-ec2-metadata-token: $TOKEN" \
+  http://169.254.169.254/latest/meta-data/instance-id)
+
+aws ec2 monitor-instances \
+  --instance-ids "$INSTANCE_ID" \
+  --region "$REGION" || true
+  
 #config cloudwatch agent
 cat > /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json <<'CWCONFIG'
 {
@@ -29,19 +42,33 @@ cat > /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json <<'CWCON
   "metrics": {
     "namespace": "CWAgent",
     "append_dimensions": {
-      "InstanceId": "${aws:InstanceId}"
+      "InstanceId": "${aws:InstanceId}",
+      "AutoScalingGroupName": "${aws:AutoScalingGroupName}"      
     },
+
+    "aggregation_dimensions": [
+      ["AutoScalingGroupName"],
+      ["InstanceId"]
+    ],
+
     "metrics_collected": {
       "cpu": {
         "measurement": [
-          "cpu_usage_active"
+          "cpu_usage_active",
+          "cpu_usage_user",
+          "cpu_usage_system",
+          "cpu_usage_idle",
+          "cpu_usage_iowait",
+          "cpu_usage_steal"
         ],
         "totalcpu": true,
         "metrics_collection_interval": 60
       },
       "mem": {
         "measurement": [
-          "mem_used_percent"
+          "mem_used_percent",
+          "mem_available",
+          "mem_total"
         ],
         "metrics_collection_interval": 60
       },

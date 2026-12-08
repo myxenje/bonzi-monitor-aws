@@ -37,7 +37,13 @@ touch /var/log/bonzi/app.log
 chown -R bonzi:bonzi /opt/bonzi /var/log/bonzi
 chown root:root /etc/bonzi/backend.env
 
+#monitoramento detalhado
+INSTANCE_ID=$(curl -s http://169.254.169.254/latest/meta-data/instance-id)
 
+aws ec2 monitor-instances \
+  --instance-ids "$INSTANCE_ID" \
+  --region "$REGION"
+  
 #config cloudwatch agent
 cat > /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json <<'CWCONFIG'
 {
@@ -48,8 +54,15 @@ cat > /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json <<'CWCON
   "metrics": {
     "namespace": "CWAgent",
     "append_dimensions": {
-      "InstanceId": "${aws:InstanceId}"
+      "InstanceId": "${aws:InstanceId}",
+      "AutoScalingGroupName": "${aws:AutoScalingGroupName}"      
     },
+
+    "aggregation_dimensions": [
+      ["AutoScalingGroupName"],
+      ["InstanceId"]
+    ],
+
     "metrics_collected": {
       "cpu": {
         "measurement": [
