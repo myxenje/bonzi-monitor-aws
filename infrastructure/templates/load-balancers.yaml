@@ -55,13 +55,13 @@ Resources:
       DefaultActions:
         - Type: forward
           TargetGroupArn: !Ref TGFront
-          
+
   #ssm front alb dns
   SSMFrontAlbDns:
     Type: AWS::SSM::Parameter
     Properties:
       Name: /bonzi/front-alb-dns
-      type: String
+      Type: String
       Value: !GetAtt ALBFront.DNSName
       Description: DNS publico do ALB frontend         
 
