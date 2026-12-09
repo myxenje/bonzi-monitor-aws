@@ -107,3 +107,50 @@ jobs:
       - name: Validar template empacotado
         run: |
           cfn-lint infrastructure/packaged.yaml
+
+  deploy-app:
+    name: Publicar aplicação no S3
+    needs: package
+    runs-on: ubuntu-latest
+
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar credenciais AWS via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+          role-duration-seconds: 900
+
+      - name: Publicar Backend no S3
+        run: |
+          aws s3 sync backend/ \
+            s3://${{ vars.BONZI_ARTIFACTS_BUCKET }}/backend/ \
+            --region us-east-1 \
+            --no-progress
+
+      - name: Publicar Database no S3
+        run: |
+          aws s3 sync database/ \
+            s3://${{ vars.BONZI_ARTIFACTS_BUCKET }}/database/ \
+            --region us-east-1 \
+            --no-progress
+
+      - name: Publicar Frontend no S3
+        run: |
+          aws s3 sync frontend/site/ \
+            s3://${{ vars.BONZI_ARTIFACTS_BUCKET }}/frontend/site/ \
+            --region us-east-1 \
+            --no-progress
+
+      - name: Publicar configuração Nginx no S3
+        run: |
+          aws s3 cp frontend/nginx.conf.template \
+            s3://${{ vars.BONZI_ARTIFACTS_BUCKET }}/frontend/nginx.conf.template \
+            --region us-east-1
