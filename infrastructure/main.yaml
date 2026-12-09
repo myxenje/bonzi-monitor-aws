@@ -67,7 +67,7 @@ Outputs:
 
   BackLoadBalancerDNS:
     Description: DNS interno ALB Back
-    Value: !GetAtt LoadBalancersStack.Outputs.ALBbackDNS
+    Value: !GetAtt LoadBalancersStack.Outputs.ALBBackDNS
 
   DatabaseEndpoint:
     Description: Endpoint RDS MySQL

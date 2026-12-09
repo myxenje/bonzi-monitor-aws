@@ -62,7 +62,7 @@ Outputs:
     Value:
       Fn::GetAtt:
       - LoadBalancersStack
-      - Outputs.ALBbackDNS
+      - Outputs.ALBBackDNS
   DatabaseEndpoint:
     Description: Endpoint RDS MySQL
     Value:
