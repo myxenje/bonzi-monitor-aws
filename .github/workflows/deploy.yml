@@ -1,0 +1,74 @@
+name: BonziMonitor - CI/CD
+
+on:
+  push:
+    branches:
+      - cicd-aws
+    paths-ignore:
+      - 'readme.md'
+      - 'docs/**'
+
+  pull_request:
+    branches:
+      - cicd-aws
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Validar app e infra
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Instalar cfn-lint
+        run: pip install cfn-lint
+
+      - name: Validar templates CloudFormation
+        run: |
+          cfn-lint infrastructure/main.yaml
+          cfn-lint infrastructure/templates/*.yaml
+
+      - name: Validar sintaxe Python
+        run: |
+          python -m compileall -q backend database
+          
+      - name: Construir imagem Docker do Backend
+        run: |
+          docker build -t bonzilab-backend:ci -f backend/Dockerfile backend/
+
+      - name: Construir imagem Docker do Frontend
+        run: |
+          docker build -t bonzilab-frontend:ci -f frontend/Dockerfile frontend/
+
+
+  aws-auth:
+    name: Testar autenticação AWS OIDC
+    needs: ci
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/cicd-aws'
+    runs-on: ubuntu-latest
+
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Configurar credenciais AWS via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+          role-duration-seconds: 900
+
+      - name: Validar identidade AWS
+        run: aws sts get-caller-identity
