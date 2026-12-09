@@ -38,12 +38,18 @@ chown -R bonzi:bonzi /opt/bonzi /var/log/bonzi
 chown root:root /etc/bonzi/backend.env
 
 #monitoramento detalhado
-INSTANCE_ID=$(curl -s http://169.254.169.254/latest/meta-data/instance-id)
+TOKEN=$(curl -sS -X PUT \
+  "http://169.254.169.254/latest/api/token" \
+  -H "X-aws-ec2-metadata-token-ttl-seconds: 21600")
+
+INSTANCE_ID=$(curl -sS \
+  -H "X-aws-ec2-metadata-token: $TOKEN" \
+  http://169.254.169.254/latest/meta-data/instance-id)
 
 aws ec2 monitor-instances \
   --instance-ids "$INSTANCE_ID" \
-  --region "$REGION"
-  
+  --region "$REGION" || true
+
 #config cloudwatch agent
 cat > /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json <<'CWCONFIG'
 {

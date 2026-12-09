@@ -10,7 +10,6 @@ dnf install -y nginx amazon-cloudwatch-agent
 
 rm -rf /usr/share/nginx/html/*
 aws s3 sync "s3://${BUCKET}/frontend/site/" /usr/share/nginx/html/ --region "$REGION"
-
 aws s3 cp "s3://${BUCKET}/frontend/nginx.conf.template" /tmp/nginx.conf.template --region "$REGION"
 
 sed "s|__UPSTREAM__|${BACK_ALB_DNS}|" /tmp/nginx.conf.template > /etc/nginx/nginx.conf
