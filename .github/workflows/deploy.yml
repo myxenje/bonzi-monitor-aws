@@ -101,6 +101,9 @@ jobs:
             --output-template-file infrastructure/packaged.yaml \
             --region us-east-1
 
+      - name: Instalar cfn-lint
+        run: pip install cfn-lint
+
       - name: Validar template empacotado
         run: |
           cfn-lint infrastructure/packaged.yaml
