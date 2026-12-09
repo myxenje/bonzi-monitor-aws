@@ -397,7 +397,11 @@ Outputs:
   FrontLaunchTemplateLatestVersion:
     Description: Versao mais recente lt front
     Value: !GetAtt BonziFrontLaunchTemplate.LatestVersionNumber
+    Export:
+      Name: bonzi-lt-front-version
 
   BackLaunchTemplateLatestVersion:
     Description: Versao mais recente lt back
     Value: !GetAtt BonziBackLaunchTemplate.LatestVersionNumber
+    Export:
+      Name: bonzi-lt-back-version

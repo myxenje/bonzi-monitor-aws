@@ -18,7 +18,7 @@ Resources:
 
       LaunchTemplate:
         LaunchTemplateId: !ImportValue bonzi-lt-front-id
-        Version: '$Latest'
+        Version: !ImportValue bonzi-lt-front-version
 
       TargetGroupARNs:
         - !ImportValue bonzi-tg-front-arn
@@ -54,7 +54,7 @@ Resources:
 
       LaunchTemplate:
         LaunchTemplateId: !ImportValue bonzi-lt-back-id
-        Version: '$Latest'
+        Version: !ImportValue bonzi-lt-back-version
 
       TargetGroupARNs:
         - !ImportValue bonzi-tg-back-arn
