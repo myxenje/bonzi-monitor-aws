@@ -170,17 +170,12 @@ Resources:
       RouteTableIds:
         - !Ref PrivateRouteTable
       PolicyDocument:
-        Version: '2012-10-17'
+        Version: "2012-10-17"
         Statement:
-          - Sid: AllowBonziBucketAccess
-            Effect: Allow
-            Principal: '*'
-            Action:
-              - s3:GetObject
-              - s3:ListBucket
-            Resource:
-              - !Sub arn:${AWS::Partition}:s3:::${BucketName}
-              - !Sub arn:${AWS::Partition}:s3:::${BucketName}/*
+          - Effect: Allow
+            Principal: "*"
+            Action: "*"
+            Resource: "*"
 
 Outputs:
   VpcId:
