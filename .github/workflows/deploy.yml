@@ -36,7 +36,6 @@ jobs:
 
       - name: Validar templates CloudFormation
         run: |
-          cfn-lint infrastructure/main.yaml
           cfn-lint infrastructure/templates/*.yaml
 
       - name: Validar sintaxe Python
@@ -72,3 +71,36 @@ jobs:
 
       - name: Validar identidade AWS
         run: aws sts get-caller-identity
+
+  package:
+    name: Empacotar e validar CloudFormation
+    needs: aws-auth
+    runs-on: ubuntu-latest
+
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar credenciais AWS via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+          role-duration-seconds: 900
+
+      - name: Empacotar Nested Stacks
+        run: |
+          aws cloudformation package \
+            --template-file infrastructure/main.yaml \
+            --s3-bucket bonzi-monitor-artifacts \
+            --s3-prefix cloudformation/bonzilab \
+            --output-template-file infrastructure/packaged.yaml \
+            --region us-east-1
+
+      - name: Validar template empacotado
+        run: |
+          cfn-lint infrastructure/packaged.yaml
