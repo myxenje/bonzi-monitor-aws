@@ -18,12 +18,13 @@ permissions:
   contents: read
 
 jobs:
+
   ci:
     name: Validar app e infra
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout do repositório
+      - name: Checkout do repo
         uses: actions/checkout@v4
 
       - name: Configurar Python
@@ -41,7 +42,7 @@ jobs:
       - name: Validar sintaxe Python
         run: |
           python -m compileall -q backend database
-          
+
       - name: Construir imagem Docker do Backend
         run: |
           docker build -t bonzilab-backend:ci -f backend/Dockerfile backend/
@@ -108,6 +109,13 @@ jobs:
         run: |
           cfn-lint infrastructure/packaged.yaml
 
+      - name: Armazenar template empacotado
+        uses: actions/upload-artifact@v4
+        with:
+          name: packaged-cloudformation-template
+          path: infrastructure/packaged.yaml
+          if-no-files-found: error
+
   deploy-app:
     name: Publicar aplicação no S3
     needs: package
@@ -154,3 +162,47 @@ jobs:
           aws s3 cp frontend/nginx.conf.template \
             s3://${{ vars.BONZI_ARTIFACTS_BUCKET }}/frontend/nginx.conf.template \
             --region us-east-1
+
+  deploy-infra:
+    name: Deploy da infraestrutura AWS
+    needs: deploy-app
+    runs-on: ubuntu-latest
+
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Baixar template empacotado
+        uses: actions/download-artifact@v4
+        with:
+          name: packaged-cloudformation-template
+          path: infrastructure/
+
+      - name: Configurar credenciais AWS via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+          role-duration-seconds: 3600
+
+      - name: Validar variável da role CloudFormation
+        env:
+          CFN_ROLE_ARN: ${{ vars.CLOUDFORMATION_ROLE_ARN }}
+        run: |
+          test -n "$CFN_ROLE_ARN" || {
+            echo "CLOUDFORMATION_ROLE_ARN não configurada."
+            exit 1
+          }
+
+      - name: Executar deploy CloudFormation
+        env:
+          CFN_ROLE_ARN: ${{ vars.CLOUDFORMATION_ROLE_ARN }}
+        run: |
+          aws cloudformation deploy \
+            --template-file infrastructure/packaged.yaml \
+            --stack-name bonzi-monitor \
+            --capabilities CAPABILITY_NAMED_IAM \
+            --role-arn "$CFN_ROLE_ARN" \
+            --region us-east-1 \
+            --no-fail-on-empty-changeset
