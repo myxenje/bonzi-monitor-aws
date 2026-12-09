@@ -1,0 +1,212 @@
+Description: BonziMontior - SGs
+
+Resources:
+
+  #alb front
+  SGALBFront:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: bonzi-sg-alb-front
+      GroupDescription: SG frontend ALB
+      VpcId: !ImportValue bonzi-vpc-id
+      SecurityGroupEgress: []
+      Tags:
+        - Key: Name
+          Value: bonzi-sg-alb-front
+
+  SGALBFrontIngressHTTP:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref SGALBFront
+      IpProtocol: tcp
+      FromPort: 80
+      ToPort: 80
+      CidrIp: 0.0.0.0/0
+
+  SGALBFrontEgressToFront:
+    Type: AWS::EC2::SecurityGroupEgress
+    Properties:
+      GroupId: !Ref SGALBFront
+      IpProtocol: tcp
+      FromPort: 80
+      ToPort: 80
+      DestinationSecurityGroupId: !Ref SGEC2Front
+
+  #ec2 front
+  SGEC2Front:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: bonzi-sg-ec2-front
+      GroupDescription: SG frontend EC2
+      VpcId: !ImportValue bonzi-vpc-id
+      SecurityGroupEgress: []
+      Tags:
+        - Key: Name
+          Value: bonzi-sg-ec2-front
+
+  SGEC2FrontIngressHTTP:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref SGEC2Front
+      IpProtocol: tcp
+      FromPort: 80
+      ToPort: 80
+      SourceSecurityGroupId: !Ref SGALBFront
+
+  SGEC2FrontEgressToBackALB:
+    Type: AWS::EC2::SecurityGroupEgress
+    Properties:
+      GroupId: !Ref SGEC2Front
+      IpProtocol: tcp
+      FromPort: 80
+      ToPort: 80
+      DestinationSecurityGroupId: !Ref SGALBBack
+
+  SGEC2FrontEgressHTTPS:
+    Type: AWS::EC2::SecurityGroupEgress
+    Properties:
+      GroupId: !Ref SGEC2Front
+      IpProtocol: tcp
+      FromPort: 443
+      ToPort: 443
+      CidrIp: 0.0.0.0/0
+
+  SGEC2FrontEgressHTTP:
+    Type: AWS::EC2::SecurityGroupEgress
+    Properties:
+      GroupId: !Ref SGEC2Front
+      IpProtocol: tcp
+      FromPort: 80
+      ToPort: 80
+      CidrIp: 0.0.0.0/0      
+
+  #alb back
+  SGALBBack:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: bonzi-sg-alb-back
+      GroupDescription: SG backend ALB
+      VpcId: !ImportValue bonzi-vpc-id
+      SecurityGroupEgress: []
+      Tags:
+        - Key: Name
+          Value: bonzi-sg-alb-back
+
+  SGALBBackIngressHTTP:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref SGALBBack
+      IpProtocol: tcp
+      FromPort: 80
+      ToPort: 80
+      SourceSecurityGroupId: !Ref SGEC2Front
+
+  SGALBBackEgressToBack:
+    Type: AWS::EC2::SecurityGroupEgress
+    Properties:
+      GroupId: !Ref SGALBBack
+      IpProtocol: tcp
+      FromPort: 5000
+      ToPort: 5000
+      DestinationSecurityGroupId: !Ref SGEC2Back
+
+  #ec2 back
+  SGEC2Back:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: bonzi-sg-ec2-back
+      GroupDescription: Security Group for backend EC2 instances
+      VpcId: !ImportValue bonzi-vpc-id
+      SecurityGroupEgress: []
+      Tags:
+        - Key: Name
+          Value: bonzi-sg-ec2-back
+
+  SGEC2BackIngressApp:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref SGEC2Back
+      IpProtocol: tcp
+      FromPort: 5000
+      ToPort: 5000
+      SourceSecurityGroupId: !Ref SGALBBack
+
+  SGEC2BackEgressRDS:
+    Type: AWS::EC2::SecurityGroupEgress
+    Properties:
+      GroupId: !Ref SGEC2Back
+      IpProtocol: tcp
+      FromPort: 3306
+      ToPort: 3306
+      DestinationSecurityGroupId: !Ref SGRDS
+
+  SGEC2BackEgressHTTPS:
+    Type: AWS::EC2::SecurityGroupEgress
+    Properties:
+      GroupId: !Ref SGEC2Back
+      IpProtocol: tcp
+      FromPort: 443
+      ToPort: 443
+      CidrIp: 0.0.0.0/0
+
+  SGEC2BackEgressHTTP:
+    Type: AWS::EC2::SecurityGroupEgress
+    Properties:
+      GroupId: !Ref SGEC2Back
+      IpProtocol: tcp
+      FromPort: 80
+      ToPort: 80
+      CidrIp: 0.0.0.0/0      
+
+  #rds mysql
+  SGRDS:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: bonzi-sg-rds
+      GroupDescription: Security Group for Bonzi MySQL database
+      VpcId: !ImportValue bonzi-vpc-id
+      SecurityGroupEgress: []
+      Tags:
+        - Key: Name
+          Value: bonzi-sg-rds
+
+  SGRDSIngressMySQL:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref SGRDS
+      IpProtocol: tcp
+      FromPort: 3306
+      ToPort: 3306
+      SourceSecurityGroupId: !Ref SGEC2Back
+
+Outputs:
+
+  SGALBFrontId:
+    Description: Frontend ALB SG
+    Value: !Ref SGALBFront
+    Export:
+      Name: bonzi-sg-alb-front
+
+  SGEC2FrontId:
+    Description: Frontend EC2 SG
+    Value: !Ref SGEC2Front
+    Export:
+      Name: bonzi-sg-ec2-front
+
+  SGALBBackId:
+    Description: Backend ALB SG
+    Value: !Ref SGALBBack
+    Export:
+      Name: bonzi-sg-alb-back
+
+  SGEC2BackId:
+    Description: Backend EC2 SG
+    Value: !Ref SGEC2Back
+    Export:
+      Name: bonzi-sg-ec2-back
+
+  SGRDSId:
+    Description: RDS SG
+    Value: !Ref SGRDS
+    Export:
+      Name: bonzi-sg-rds

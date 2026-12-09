@@ -1,0 +1,145 @@
+Description: BonziMonitor - CloudWatch Alarms e Step Scaling
+
+Resources:
+
+  #step policy front
+  FrontScaleOutPolicy:
+    Type: AWS::AutoScaling::ScalingPolicy
+    Properties:
+      AutoScalingGroupName: !ImportValue bonzi-asg-front-name
+      PolicyType: StepScaling
+      AdjustmentType: ChangeInCapacity
+      MetricAggregationType: Average
+      EstimatedInstanceWarmup: 300
+
+      StepAdjustments:
+        - MetricIntervalLowerBound: 0
+          ScalingAdjustment: 1
+
+  #alarm front
+  FrontCpuMemoryAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: bonzi-front-cpu-memory-high
+      AlarmDescription: CPU e RAM Front acima de 30%
+
+      ActionsEnabled: true
+
+      AlarmActions:
+        - !Ref FrontScaleOutPolicy
+
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      Threshold: 1
+      EvaluationPeriods: 2
+      DatapointsToAlarm: 2
+      TreatMissingData: notBreaching
+
+      Metrics:
+
+        #cpu
+        - Id: cpu
+          MetricStat:
+            Metric:
+              Namespace: CWAgent
+              MetricName: cpu_usage_active
+              Dimensions:
+                - Name: AutoScalingGroupName
+                  Value: ASG-FRONT
+            Period: 60
+            Stat: Average
+          ReturnData: false
+
+        #ram
+        - Id: mem
+          MetricStat:
+            Metric:
+              Namespace: CWAgent
+              MetricName: mem_used_percent
+              Dimensions:
+                - Name: AutoScalingGroupName
+                  Value: ASG-FRONT
+            Period: 60
+            Stat: Average
+          ReturnData: false
+
+        #cpu e ram composto
+        - Id: both
+          Expression: IF(cpu>30,IF(mem>30,1,0),0)
+          Label: CPU e RAM acima de 30%
+          ReturnData: true
+
+  #step policy back
+  BackScaleOutPolicy:
+    Type: AWS::AutoScaling::ScalingPolicy
+    Properties:
+      AutoScalingGroupName: !ImportValue bonzi-asg-back-name
+      PolicyType: StepScaling
+      AdjustmentType: ChangeInCapacity
+      MetricAggregationType: Average
+      EstimatedInstanceWarmup: 300
+
+      StepAdjustments:
+        - MetricIntervalLowerBound: 0
+          ScalingAdjustment: 1
+
+  #alarm back
+  BackCpuMemoryAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: bonzi-back-cpu-memory-high
+      AlarmDescription: CPU e RAM back acima de 30%
+
+      ActionsEnabled: true
+
+      AlarmActions:
+        - !Ref BackScaleOutPolicy
+
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      Threshold: 1
+      EvaluationPeriods: 2
+      DatapointsToAlarm: 2
+      TreatMissingData: notBreaching
+
+      Metrics:
+
+        #cpu
+        - Id: cpu
+          MetricStat:
+            Metric:
+              Namespace: CWAgent
+              MetricName: cpu_usage_active
+              Dimensions:
+                - Name: AutoScalingGroupName
+                  Value: ASG-BACK
+            Period: 60
+            Stat: Average
+          ReturnData: false
+
+        #ram
+        - Id: mem
+          MetricStat:
+            Metric:
+              Namespace: CWAgent
+              MetricName: mem_used_percent
+              Dimensions:
+                - Name: AutoScalingGroupName
+                  Value: ASG-BACK
+            Period: 60
+            Stat: Average
+          ReturnData: false
+
+        #cpu e ram composto
+        - Id: both
+          Expression: IF(cpu>30,IF(mem>30,1,0),0)
+          Label: CPU e RAM acima de 30%
+          ReturnData: true
+
+Outputs:
+
+  FrontScalingPolicyArn:
+    Description: ARN policy do scaling Front
+    Value: !Ref FrontScaleOutPolicy
+
+  BackScalingPolicyArn:
+    Description: ARN policy do scaling Back
+    Value: !Ref BackScaleOutPolicy

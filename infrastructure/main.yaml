@@ -1,0 +1,82 @@
+Description: BonziMonitor - Stack principal da infra
+
+Resources:
+
+  #network
+  NetworkStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: templates/network.yaml
+      TimeoutInMinutes: 30
+
+  #sgs
+  SecurityGroupsStack:
+    Type: AWS::CloudFormation::Stack
+    DependsOn: NetworkStack
+    Properties:
+      TemplateURL: templates/security-groups.yaml
+      TimeoutInMinutes: 30
+
+  #albs
+  LoadBalancersStack:
+    Type: AWS::CloudFormation::Stack
+    DependsOn: SecurityGroupsStack
+    Properties:
+      TemplateURL: templates/load-balancers.yaml
+      TimeoutInMinutes: 30
+
+  #db
+  DatabaseStack:
+    Type: AWS::CloudFormation::Stack
+    DependsOn: SecurityGroupsStack
+    Properties:
+      TemplateURL: templates/database.yaml
+      TimeoutInMinutes: 60
+
+  #lts
+  LaunchTemplatesStack:
+    Type: AWS::CloudFormation::Stack
+    DependsOn: SecurityGroupsStack
+    Properties:
+      TemplateURL: templates/launch-templates.yaml
+      TimeoutInMinutes: 30
+
+  #asgs
+  AutoScalingStack:
+    Type: AWS::CloudFormation::Stack
+    DependsOn:
+      - LoadBalancersStack
+      - LaunchTemplatesStack
+    Properties:
+      TemplateURL: templates/auto-scaling.yaml
+      TimeoutInMinutes: 45
+
+  #cloudwatch
+  ScalingCloudWatchStack:
+    Type: AWS::CloudFormation::Stack
+    DependsOn: AutoScalingStack
+    Properties:
+      TemplateURL: templates/scaling-cloudwatch.yaml
+      TimeoutInMinutes: 30
+
+Outputs:
+
+  FrontLoadBalancerDNS:
+    Description: DNS publico ALB Front
+    Value: !GetAtt LoadBalancersStack.Outputs.ALBFrontDNS
+
+  BackLoadBalancerDNS:
+    Description: DNS interno ALB Back
+    Value: !GetAtt LoadBalancersStack.Outputs.ALBbackDNS
+
+  DatabaseEndpoint:
+    Description: Endpoint RDS MySQL
+    Value: !GetAtt DatabaseStack.Outputs.DatabaseEndpoint
+
+  FrontASG:
+    Description: ASG Front
+    Value: !GetAtt AutoScalingStack.Outputs.FrontASGName
+
+  BackASG:
+    Description: ASG Back
+    Value: !GetAtt AutoScalingStack.Outputs.BackASGName

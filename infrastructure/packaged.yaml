@@ -1,0 +1,83 @@
+Description: BonziMonitor - Stack principal da infra
+Resources:
+  NetworkStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: 
+        https://s3.us-east-1.amazonaws.com/bonzi-monitor-artifacts/cloudformation/bonzilab/ba96eb006fab693682fc5c70e5986d4b.template
+      TimeoutInMinutes: 30
+  SecurityGroupsStack:
+    Type: AWS::CloudFormation::Stack
+    DependsOn: NetworkStack
+    Properties:
+      TemplateURL: 
+        https://s3.us-east-1.amazonaws.com/bonzi-monitor-artifacts/cloudformation/bonzilab/a6fbc79a7218533ed30a083a908775ac.template
+      TimeoutInMinutes: 30
+  LoadBalancersStack:
+    Type: AWS::CloudFormation::Stack
+    DependsOn: SecurityGroupsStack
+    Properties:
+      TemplateURL: 
+        https://s3.us-east-1.amazonaws.com/bonzi-monitor-artifacts/cloudformation/bonzilab/c5ae9ffb0676697c60adf993b4da80ad.template
+      TimeoutInMinutes: 30
+  DatabaseStack:
+    Type: AWS::CloudFormation::Stack
+    DependsOn: SecurityGroupsStack
+    Properties:
+      TemplateURL: 
+        https://s3.us-east-1.amazonaws.com/bonzi-monitor-artifacts/cloudformation/bonzilab/fde0c36aef6838b12be0202983652b58.template
+      TimeoutInMinutes: 60
+  LaunchTemplatesStack:
+    Type: AWS::CloudFormation::Stack
+    DependsOn: SecurityGroupsStack
+    Properties:
+      TemplateURL: 
+        https://s3.us-east-1.amazonaws.com/bonzi-monitor-artifacts/cloudformation/bonzilab/1560148cae2a87496c2dd9f200303200.template
+      TimeoutInMinutes: 30
+  AutoScalingStack:
+    Type: AWS::CloudFormation::Stack
+    DependsOn:
+    - LoadBalancersStack
+    - LaunchTemplatesStack
+    Properties:
+      TemplateURL: 
+        https://s3.us-east-1.amazonaws.com/bonzi-monitor-artifacts/cloudformation/bonzilab/dec10f8f36c75ea0734e1e412bc8e3c6.template
+      TimeoutInMinutes: 45
+  ScalingCloudWatchStack:
+    Type: AWS::CloudFormation::Stack
+    DependsOn: AutoScalingStack
+    Properties:
+      TemplateURL: 
+        https://s3.us-east-1.amazonaws.com/bonzi-monitor-artifacts/cloudformation/bonzilab/c329911f829a32d27ab6917bb2fcc03d.template
+      TimeoutInMinutes: 30
+Outputs:
+  FrontLoadBalancerDNS:
+    Description: DNS publico ALB Front
+    Value:
+      Fn::GetAtt:
+      - LoadBalancersStack
+      - Outputs.ALBFrontDNS
+  BackLoadBalancerDNS:
+    Description: DNS interno ALB Back
+    Value:
+      Fn::GetAtt:
+      - LoadBalancersStack
+      - Outputs.ALBbackDNS
+  DatabaseEndpoint:
+    Description: Endpoint RDS MySQL
+    Value:
+      Fn::GetAtt:
+      - DatabaseStack
+      - Outputs.DatabaseEndpoint
+  FrontASG:
+    Description: ASG Front
+    Value:
+      Fn::GetAtt:
+      - AutoScalingStack
+      - Outputs.FrontASGName
+  BackASG:
+    Description: ASG Back
+    Value:
+      Fn::GetAtt:
+      - AutoScalingStack
+      - Outputs.BackASGName

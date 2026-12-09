@@ -1,0 +1,149 @@
+Description: BonziMonitor - ALBs front e back
+
+Resources:
+
+  #alb front
+  ALBFront:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Name: bonzi-alb-front
+      Type: application
+      Scheme: internet-facing
+      IpAddressType: ipv4
+      SecurityGroups:
+        - !ImportValue bonzi-sg-alb-front
+      Subnets:
+        - !ImportValue bonzi-public-subnet-a
+        - !ImportValue bonzi-public-subnet-b
+      Tags:
+        - Key: Name
+          Value: bonzi-alb-front
+
+  #tg front
+  TGFront:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: bonzi-tg-front
+      VpcId: !ImportValue bonzi-vpc-id
+      Protocol: HTTP
+      Port: 80
+      TargetType: instance
+      HealthCheckEnabled: true
+      HealthCheckProtocol: HTTP
+      HealthCheckPort: traffic-port
+      HealthCheckPath: /healthz
+      Matcher:
+        HttpCode: '200'
+      HealthCheckIntervalSeconds: 30
+      HealthCheckTimeoutSeconds: 5
+      HealthyThresholdCount: 2
+      UnhealthyThresholdCount: 3
+      TargetGroupAttributes:
+        - Key: deregistration_delay.timeout_seconds
+          Value: '30'
+      Tags:
+        - Key: Name
+          Value: bonzi-tg-front
+
+  #listener front
+  ListenerFront:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref ALBFront
+      Protocol: HTTP
+      Port: 80
+      DefaultActions:
+        - Type: forward
+          TargetGroupArn: !Ref TGFront
+
+  #alb back
+  ALBBack:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Name: bonzi-alb-back
+      Type: application
+      Scheme: internal
+      IpAddressType: ipv4
+      SecurityGroups:
+        - !ImportValue bonzi-sg-alb-back
+      Subnets:
+        - !ImportValue bonzi-private-subnet-a
+        - !ImportValue bonzi-private-subnet-b
+      Tags:
+        - Key: Name
+          Value: bonzi-alb-back
+
+  #tg back
+  TGBack:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: bonzi-tg-back
+      VpcId: !ImportValue bonzi-vpc-id
+      Protocol: HTTP
+      Port: 5000
+      TargetType: instance
+      HealthCheckEnabled: true
+      HealthCheckProtocol: HTTP
+      HealthCheckPort: traffic-port
+      HealthCheckPath: /api/health
+      Matcher:
+        HttpCode: '200'
+      HealthCheckIntervalSeconds: 30
+      HealthCheckTimeoutSeconds: 5
+      HealthyThresholdCount: 2
+      UnhealthyThresholdCount: 3
+      TargetGroupAttributes:
+        - Key: deregistration_delay.timeout_seconds
+          Value: '30'
+      Tags:
+        - Key: Name
+          Value: bonzi-tg-back
+
+  #listener back
+  ListenerBack:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref ALBBack
+      Protocol: HTTP
+      Port: 80
+      DefaultActions:
+        - Type: forward
+          TargetGroupArn: !Ref TGBack
+
+Outputs:
+
+  ALBFrontArn:
+    Description: Frontend ALB ARN
+    Value: !Ref ALBFront
+    Export:
+      Name: bonzi-alb-front-arn
+
+  ALBFrontDNS:
+    Description: Public Frontend ALB DNS
+    Value: !GetAtt ALBFront.DNSName
+    Export:
+      Name: bonzi-alb-front-dns
+
+  TGFrontArn:
+    Description: Frontend Target Group ARN
+    Value: !Ref TGFront
+    Export:
+      Name: bonzi-tg-front-arn
+
+  ALBBackArn:
+    Description: Internal Backend ALB ARN
+    Value: !Ref ALBBack
+    Export:
+      Name: bonzi-alb-back-arn
+
+  ALBBackDNS:
+    Description: Internal Backend ALB DNS
+    Value: !GetAtt ALBBack.DNSName
+    Export:
+      Name: bonzi-alb-back-dns
+
+  TGBackArn:
+    Description: Backend Target Group ARN
+    Value: !Ref TGBack
+    Export:
+      Name: bonzi-tg-back-arn

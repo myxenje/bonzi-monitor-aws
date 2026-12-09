@@ -1,0 +1,73 @@
+Description: BonziMonitor - RDS MySQL
+
+Resources:
+
+  #private subnet groups 
+  BonziDBSubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupName: bonzi-db-subnet-group
+      DBSubnetGroupDescription: Subnets privadas RDS BonziLab
+      SubnetIds:
+        - !ImportValue bonzi-private-subnet-a
+        - !ImportValue bonzi-private-subnet-b
+      Tags:
+        - Key: Name
+          Value: bonzi-db-subnet-group
+        - Key: Project
+          Value: BonziLab
+
+  #instancia rds
+  BonziDatabase:
+    Type: AWS::RDS::DBInstance
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      DBInstanceIdentifier: db-bonzi-monitor
+      Engine: mysql
+      DBInstanceClass: db.t4g.micro
+
+      DBName: bonzi
+      MasterUsername: bonzi_app
+      MasterUserPassword: '{{resolve:secretsmanager:bonzi/backend:SecretString:DB_PASSWORD}}'
+
+      AllocatedStorage: '20'
+      StorageType: gp3
+      StorageEncrypted: true
+
+      DBSubnetGroupName: !Ref BonziDBSubnetGroup
+      VPCSecurityGroups:
+        - !ImportValue bonzi-sg-rds
+
+      PubliclyAccessible: false
+      MultiAZ: false
+      BackupRetentionPeriod: 1
+      AutoMinorVersionUpgrade: true
+      CopyTagsToSnapshot: true
+      DeletionProtection: false
+
+      Tags:
+        - Key: Name
+          Value: db-bonzi-monitor
+        - Key: Project
+          Value: BonziLab
+
+Outputs:
+
+  DatabaseIdentifier:
+    Description: ID instância RDS
+    Value: !Ref BonziDatabase
+    Export:
+      Name: bonzi-rds-identifier
+
+  DatabaseEndpoint:
+    Description: Endpoint DNS do RDS
+    Value: !GetAtt BonziDatabase.Endpoint.Address
+    Export:
+      Name: bonzi-rds-endpoint
+
+  DatabasePort:
+    Description: Porta do MySQL
+    Value: !GetAtt BonziDatabase.Endpoint.Port
+    Export:
+      Name: bonzi-rds-port

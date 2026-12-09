@@ -1,0 +1,87 @@
+Description: BonziMonitor - ASGs front e back
+
+Resources:
+
+  #asg front
+  BonziFrontASG:
+    Type: AWS::AutoScaling::AutoScalingGroup
+    Properties:
+      AutoScalingGroupName: ASG-FRONT
+
+      MinSize: '2'
+      MaxSize: '4'
+      DesiredCapacity: '2'
+
+      VPCZoneIdentifier:
+        - !ImportValue bonzi-private-subnet-a
+        - !ImportValue bonzi-private-subnet-b
+
+      LaunchTemplate:
+        LaunchTemplateId: !ImportValue bonzi-lt-front-id
+        Version: '$Latest'
+
+      TargetGroupARNs:
+        - !ImportValue bonzi-tg-front-arn
+
+      HealthCheckType: ELB
+      HealthCheckGracePeriod: 600
+      DefaultInstanceWarmup: 300
+
+      Tags:
+        - Key: Name
+          Value: bonzi-front
+          PropagateAtLaunch: true
+        - Key: Project
+          Value: BonziLab
+          PropagateAtLaunch: true
+        - Key: Role
+          Value: Frontend
+          PropagateAtLaunch: true
+
+  #asg back
+  BonziBackASG:
+    Type: AWS::AutoScaling::AutoScalingGroup
+    Properties:
+      AutoScalingGroupName: ASG-BACK
+
+      MinSize: '2'
+      MaxSize: '4'
+      DesiredCapacity: '2'
+
+      VPCZoneIdentifier:
+        - !ImportValue bonzi-private-subnet-a
+        - !ImportValue bonzi-private-subnet-b
+
+      LaunchTemplate:
+        LaunchTemplateId: !ImportValue bonzi-lt-back-id
+        Version: '$Latest'
+
+      TargetGroupARNs:
+        - !ImportValue bonzi-tg-back-arn
+
+      DefaultInstanceWarmup: 300
+
+      Tags:
+        - Key: Name
+          Value: bonzi-back
+          PropagateAtLaunch: true
+        - Key: Project
+          Value: BonziLab
+          PropagateAtLaunch: true
+        - Key: Role
+          Value: Backend
+          PropagateAtLaunch: true
+
+Outputs:
+
+  FrontASGName:
+    Description: ASG front
+    Value: !Ref BonziFrontASG
+    Export:
+      Name: bonzi-asg-front-name
+
+  BackASGName:
+    Description: ASG back
+    Value: !Ref BonziBackASG
+    Export:
+      Name: bonzi-asg-back-name
