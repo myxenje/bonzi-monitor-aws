@@ -163,9 +163,13 @@ Resources:
     Type: AWS::EC2::SecurityGroup
     Properties:
       GroupName: bonzi-sg-rds
-      GroupDescription: Security Group for Bonzi MySQL database
+      GroupDescription: SG Bonzi MySQL database
       VpcId: !ImportValue bonzi-vpc-id
-      SecurityGroupEgress: []
+      SecurityGroupEgress:
+        - IpProtocol: "-1"
+          CidrIp: "127.0.0.1/32"
+          Description: Deny all outbound (RDS nao precisa de saida)
+
       Tags:
         - Key: Name
           Value: bonzi-sg-rds
