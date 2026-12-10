@@ -5,10 +5,6 @@ Parameters:
     Type: String
     Default: 10.0.0.0/16
 
-  BucketName:
-    Type: String
-    Default: bonzi-monitor-artifacts
-
 Resources:
 
   #vpc
